@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signed() { return request.auth != null; }
+    function role() {
+      return signed() && exists(/databases/$(db)/documents/staff/$(request.auth.uid))
+        ? get(/databases/$(db)/documents/staff/$(request.auth.uid)).data.role : '';
+    }
+    function changes(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    match /staff/{uid} { allow get: if signed() && request.auth.uid == uid; }
+    match /shana/public {
+      allow read: if signed();
+      allow write: if role() == 'gerant';
+    }
+    match /orders/{id} {
+      allow create: if signed() && id.matches('CMD-[0-9]+-[a-z0-9]+')
+        && request.resource.data.clientUid == request.auth.uid
+        && request.resource.data.paid == false
+        && request.resource.data.kitchenStatus == 'pending'
+        && request.resource.data.barStatus == 'pending'
+        && request.resource.data.items.size() <= 40;
+      allow read: if signed() && (resource.data.clientUid == request.auth.uid || role() != '');
+      allow update: if role() == 'gerant'
+        || (role() == 'cuisine' && changes(['kitchenStatus']))
+        || (role() == 'bar' && changes(['barStatus']))
+        || (role() == 'livreur' && resource.data.mode == 'delivery' && changes(['deliveryStatus', 'courierUid', 'path']));
+      allow delete: if role() == 'gerant';
+    }
+    match /reviews/{id} {
+      allow create: if signed() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.rating in [1, 2, 3, 4, 5]
+        && request.resource.data.comment is string && request.resource.data.comment.size() <= 500;
+      allow read, delete: if role() == 'gerant';
+    }
+  }
+}
