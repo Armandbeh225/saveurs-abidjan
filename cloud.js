@@ -35,12 +35,12 @@ function showLogin() {
   if (document.getElementById("login")) return;
   document.body.insertAdjacentHTML("beforeend", `<div id="login" class="fixed inset-0 z-50 bg-[#174D3C] flex items-center justify-center p-6">
     <form class="bg-white rounded-3xl p-5 w-full max-w-xs space-y-3 text-center"><img src="logo.jpg" alt="Chez Shana" class="w-32 mx-auto">
-    <input id="email" type="email" required placeholder="E-mail" class="w-full border rounded-xl p-3">
     <input id="password" type="password" required placeholder="Mot de passe" class="w-full border rounded-xl p-3">
+    <p id="loginError" class="text-red-600 text-xs font-bold"></p>
     <button class="w-full bg-[#D97724] text-white font-bold rounded-xl p-3">Se connecter</button></form></div>`);
   document.querySelector("#login form").onsubmit = e => {
     e.preventDefault();
-    auth.signInWithEmailAndPassword(email.value, password.value).catch(() => showToast("E-mail ou mot de passe incorrect.", "error"));
+    auth.signInWithEmailAndPassword(`${PAGE}@shana.app`, password.value).catch(() => { document.getElementById("loginError").textContent = "Connexion refusée : vérifiez le mot de passe et la connexion Internet."; });
   };
 }
 
