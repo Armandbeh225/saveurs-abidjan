@@ -1,5 +1,5 @@
-const CACHE = "shana-v4";
-const FILES = ["./", "index.html", "cloud.js", "cuisine.html", "bar.html", "livreur.html", "gerant.html", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable.png", "logo.jpg", "banniere.jpg"];
+const CACHE = "shana-v5";
+const FILES = ["./", "index.html", "cloud.js", "merci.mp4", "cuisine.html", "bar.html", "livreur.html", "gerant.html", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable.png", "logo.jpg", "banniere.jpg"];
 const CDN = ["cdn.tailwindcss.com", "cdnjs.cloudflare.com", "cdn.jsdelivr.net", "unpkg.com", "www.gstatic.com", "fonts.googleapis.com", "fonts.gstatic.com"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));

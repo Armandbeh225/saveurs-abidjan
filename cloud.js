@@ -158,10 +158,7 @@ if (PAGE === "client") {
     const comment = document.getElementById("reviewCommentInput").value.trim().slice(0, 500);
     try { await col("reviews").add({ uid: auth.currentUser.uid, rating: selectedRating, comment, date: Date.now() }); }
     catch (e) { return fail(e); }
-    saveJSON("shana_since", Date.now());
-    ["shana_cart_v1", "shana_form_v1"].forEach(k => localStorage.removeItem(k));
-    document.getElementById("thanksOverlay").classList.remove("hidden");
-    setTimeout(() => location.reload(), 2500);
+    showBye();
   };
 }
 
@@ -219,3 +216,29 @@ downloadReceiptText = async function () { // enregistre le reçu en image
   const a = document.createElement("a");
   a.href = c.toDataURL("image/png"); a.download = `recu-${r.id}.png`; a.click();
 };
+
+function showBye() { // remet l'appli à zéro puis affiche la vidéo
+  saveJSON("shana_since", Date.now());
+  ["shana_cart_v1", "shana_form_v1"].forEach(k => localStorage.removeItem(k));
+  cart = [];
+  document.getElementById("byeScreen").classList.remove("hidden");
+  const video = document.getElementById("byeVideo");
+  video.onended = () => window.close();
+  video.play().catch(() => {});
+}
+function quitApp() {
+  const since = loadJSON("shana_since", 0);
+  const busy = orders.some(o => o.createdAt > since && !o.paid);
+  if (busy && !confirm("Une commande n'est pas encore réglée. Quitter quand même ? Son suivi disparaîtra de ce téléphone.")) return;
+  showBye();
+}
+// QR code de table : numéro fixé, service sur place
+if (PAGE === "client") document.addEventListener("DOMContentLoaded", () => {
+  const n = Number(new URLSearchParams(location.search).get("table"));
+  if (!Number.isInteger(n) || n < 1 || n > 50) return;
+  const select = document.getElementById("tableSelect");
+  select.value = String(n).padStart(2, "0");
+  select.disabled = true;
+  setOrderMode("dinein");
+  document.getElementById("appSubtitle").textContent = `Vous êtes à la table ${select.value}`;
+});

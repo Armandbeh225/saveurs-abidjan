@@ -67,6 +67,7 @@
         <span id="courierBadge" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-[#174D3C] text-xs font-extrabold">
           <i class="fa-solid fa-motorcycle"></i> <span id="courierCount">0</span>
         </span>
+        <button type="button" id="quitBtn" onclick="quitApp()" class="px-3 py-2 rounded-xl bg-[#174D3C] text-white text-xs font-bold">Terminer</button>
         <button type="button" id="installBtn" class="hidden px-3 py-2 rounded-xl bg-[#D97724] text-white text-xs font-bold">Installer</button>
         </div>
     </div>
@@ -828,15 +829,12 @@
     }
 
     function addGarnish(dishId, garnishId) {
-      const dish = menu.find(m => m.id === dishId);
       const g = garnishes.find(x => x.id === garnishId);
-      if (!dish || !g) return;
-      // La garniture accompagne un plat : on ajoute le plat s'il manque
-      if (!cart.some(c => c.id === dishId)) addToCart(dishId);
-      const id = `${garnishId}-${dishId}`;
+      if (!g) return;
+      const id = `g-${garnishId}`;
       const line = cart.find(c => c.id === id);
       if (line) line.qty += 1;
-      else cart.push({ id, dishId, name: `${g.name} (avec ${dish.name})`, category: "garnish", price: Number(g.price), qty: 1 });
+      else cart.push({ id, name: g.name, category: "garnish", price: Number(g.price), qty: 1 });
       renderCart();
       showToast(`${g.name} ajouté`, "success");
     }
@@ -1699,5 +1697,10 @@
     });
   </script>
   <script src="cloud.js"></script>
+  <div id="byeScreen" class="hidden fixed inset-0 z-50 bg-[#174D3C] flex flex-col items-center justify-center">
+    <video id="byeVideo" src="merci.mp4" muted playsinline preload="auto" class="w-full min-h-0 flex-1 object-contain"></video>
+    <div class="p-4 text-center text-white text-xs space-y-2"><p>Vous pouvez fermer l’application.</p>
+      <button type="button" onclick="location.replace(location.pathname)" class="px-5 py-3 rounded-xl bg-[#D97724] font-bold">Nouvelle commande</button></div>
+  </div>
 </body>
 </html>
