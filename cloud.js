@@ -45,15 +45,23 @@ function showLogin() {
   if (document.getElementById("login")) return;
   document.body.insertAdjacentHTML("beforeend", `<div id="login" class="fixed inset-0 z-50 bg-[#174D3C] flex items-center justify-center p-6">
     <form class="bg-white rounded-3xl p-5 w-full max-w-xs space-y-3 text-center"><img src="logo.jpg" alt="Chez Shana" class="w-32 mx-auto">
+    ${PAGE === "gerant" ? '<input id="email" type="email" required placeholder="Votre e-mail" class="w-full border rounded-xl p-3"><button type="button" id="forgot" class="text-xs underline">Mot de passe oublié ?</button>' : ""}
     <input id="password" type="password" required placeholder="Mot de passe" class="w-full border rounded-xl p-3">
     <p id="loginError" class="text-red-600 text-xs font-bold"></p>
     <button class="w-full bg-[#D97724] text-white font-bold rounded-xl p-3">Se connecter</button></form></div>`);
+  const mail = () => (document.getElementById("email")?.value || `${PAGE}@shana.app`).trim();
+  document.getElementById("forgot")?.addEventListener("click", () => {
+    if (!document.getElementById("email").value) return say("Saisissez d'abord votre e-mail.");
+    auth.sendPasswordResetEmail(mail())
+      .then(() => say("Si ce compte existe, un lien a été envoyé. Regardez aussi dans les spams."))
+      .catch(e => say(`Envoi impossible (${e.code}).`));
+  });
   document.querySelector("#login form").onsubmit = async e => {
     e.preventDefault();
     say("Connexion en cours…");
     if (auth.currentUser && !auth.currentUser.isAnonymous) await auth.signOut();
-    auth.signInWithEmailAndPassword(`${PAGE}@shana.app`, password.value)
-      .catch(e => say(`Connexion refusée pour ${PAGE}@shana.app (${e.code}).`));
+    auth.signInWithEmailAndPassword(mail(), password.value)
+      .catch(e => say(`Connexion refusée pour ${mail()} (${e.code}).`));
   };
 }
 

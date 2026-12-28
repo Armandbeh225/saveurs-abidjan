@@ -545,6 +545,14 @@
         .replace(/'/g, "&#39;");
     }
 
+    function photoFor(name) { // photo par défaut selon le type de plat
+      const n = String(name).toLowerCase();
+      if (n.includes("sauté")) return "saute.jpg";
+      if (n.startsWith("poisson")) return n.includes("soupe") ? "poisson-soupe.jpg" : "poisson-braise.jpg";
+      if (n.startsWith("poulet") && !n.includes("soupe")) return "poulet.jpg";
+      return "";
+    }
+
     function safeImgUrl(url) {
       const s = String(url ?? "").trim();
       if (!s) return "";
@@ -794,15 +802,15 @@
       grid.innerHTML = list.map(item => {
         const defaultEmoji = item.category === "drink" ? "🥤" : "🍽️";
         const emoji = escapeHtml(item.emoji || defaultEmoji);
-        const safeImg = safeImgUrl(item.image);
+        const safeImg = safeImgUrl(item.image || photoFor(item.name));
         const media = safeImg
-          ? `<img src="${escapeHtml(safeImg)}" alt="${escapeHtml(item.name)}" class="w-full h-32 object-cover rounded-xl" />`
+          ? `<img src="${escapeHtml(safeImg)}" alt="${escapeHtml(item.name)}" class="w-full h-40 object-cover rounded-xl" />`
           : `<div class="w-full h-24 rounded-xl bg-[#F8F3E9] flex items-center justify-center text-4xl">${emoji}</div>`;
 
         return `
           <div class="bg-white rounded-2xl border border-[#174D3C]/15 p-3.5 flex flex-col justify-between gap-3 shadow-sm">
             <div class="space-y-2">
-              ${media}
+              <div class="relative">${media}<img src="chef.png" alt="" class="absolute left-1 -bottom-2 w-14 drop-shadow-lg pointer-events-none" /></div>
               <div class="flex items-start justify-between gap-2">
                 <h4 class="font-extrabold text-sm text-[#174D3C] leading-snug">${escapeHtml(item.name)}</h4>
                 <span class="text-xs font-extrabold text-[#D97724] whitespace-nowrap">${formatFCFA(item.price)}</span>
