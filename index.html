@@ -14,6 +14,7 @@
   <!-- Firebase SDK (compat pour fichier HTML unique) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <meta name="theme-color" content="#174D3C" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
@@ -67,11 +68,7 @@
           <i class="fa-solid fa-motorcycle"></i> <span id="courierCount">0</span>
         </span>
         <button type="button" id="installBtn" class="hidden px-3 py-2 rounded-xl bg-[#D97724] text-white text-xs font-bold">Installer</button>
-        <button type="button" id="openPortalBtn" class="px-3 py-2 rounded-xl bg-[#174D3C] hover:bg-[#123c2f] text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer">
-          <i class="fa-solid fa-grid-2"></i>
-          <span>Portail (5 Apps)</span>
-        </button>
-      </div>
+        </div>
     </div>
   </header>
 
@@ -288,25 +285,6 @@
             </div>
             <div id="tableOrdersList" class="space-y-2"></div>
 
-            <!-- Carte interactive de suivi livreur -->
-            <div id="deliveryTrackerCard" class="hidden p-3.5 rounded-2xl bg-[#EAF2EE] border border-[#174D3C]/20 space-y-2.5">
-              <div class="flex items-center justify-between gap-2">
-                <p class="text-xs font-extrabold text-[#174D3C] flex items-center gap-1.5">
-                  <i class="fa-solid fa-motorcycle text-[#D97724]"></i> Trajet du livreur
-                </p>
-                <span id="deliveryEtaBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white text-[#174D3C]">En attente</span>
-              </div>
-              <p id="deliveryPositionText" class="text-[11px] text-stone-700 font-semibold"></p>
-              <p id="deliveryAccuracyText" class="text-[10px] text-[#174D3C] font-mono"></p>
-              <div class="w-full h-2 bg-white rounded-full overflow-hidden">
-                <div id="deliveryProgressBar" class="h-full bg-[#D97724] transition-all duration-500" style="width:20%"></div>
-              </div>
-              <div id="clientDeliveryMap" class="w-full h-44 rounded-xl overflow-hidden border border-[#174D3C]/20 z-0"></div>
-              <a id="clientGoogleMapsLink" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" class="w-full py-2 px-3 rounded-xl bg-white hover:bg-[#F8F3E9] text-[#174D3C] border border-[#174D3C]/20 text-[11px] font-extrabold flex items-center justify-center gap-1.5">
-                <i class="fa-solid fa-map-location-dot text-[#D97724]"></i> Voir coordonnées sur Google Maps
-              </a>
-            </div>
-
             <div class="pt-2.5 border-t border-stone-200 flex items-center justify-between">
               <span class="text-xs font-bold uppercase text-stone-500">Montant global cumulé</span>
               <span id="tableGlobalTotal" class="text-base font-extrabold text-[#174D3C]">0 FCFA</span>
@@ -329,179 +307,7 @@
       </div>
     </section>
 
-    <!-- =========================================================
-         2. CUISINE (KDS)
-    ========================================================== -->
-    <section id="viewKitchen" class="hidden space-y-4">
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-xl font-extrabold text-[#174D3C]">Écran Cuisine</h2>
-          <p class="text-xs text-stone-500">Plats et garnitures en temps réel.</p>
-        </div>
-        <button type="button" onclick="playNotificationBeep()" class="px-3 py-2 rounded-xl bg-white border border-stone-200 text-xs font-bold text-stone-700">
-          <i class="fa-solid fa-volume-high text-[#D97724]"></i> Bip
-        </button>
-      </div>
-      <div id="kitchenTicketsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-    </section>
-
-    <!-- =========================================================
-         3. BAR / CAMBUSE
-    ========================================================== -->
-    <section id="viewBar" class="hidden space-y-4">
-      <div>
-        <h2 class="text-xl font-extrabold text-[#174D3C]">Écran Bar / Cambuse</h2>
-        <p class="text-xs text-stone-500">Boissons commandées en temps réel.</p>
-      </div>
-      <div id="barTicketsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-    </section>
-
-    <!-- =========================================================
-         4. GÉRANT
-    ========================================================== -->
-    <section id="viewManager" class="hidden space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="text-xl font-extrabold text-[#174D3C]">Tableau de bord Gérant</h2>
-          <p class="text-xs text-stone-500">Identité, menu, garnitures, caisse, livraisons & exports.</p>
-        </div>
-        <button type="button" onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-[#174D3C] hover:bg-[#123c2f] text-white text-xs font-bold">
-          <i class="fa-solid fa-file-csv"></i> Export CSV
-        </button>
-      </div>
-
-      <!-- KPIs -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="bg-white rounded-2xl border border-stone-200 p-4">
-          <p class="text-[11px] font-bold uppercase text-stone-400">Chiffre d'affaires</p>
-          <p id="kpiTotalRevenue" class="text-xl font-extrabold text-[#174D3C] mt-1">0 FCFA</p>
-        </div>
-        <div class="bg-white rounded-2xl border border-stone-200 p-4">
-          <p class="text-[11px] font-bold uppercase text-stone-400">Mobile Money</p>
-          <p id="kpiMobileMoney" class="text-xl font-extrabold text-sky-700 mt-1">0 FCFA</p>
-        </div>
-        <div class="bg-white rounded-2xl border border-stone-200 p-4">
-          <p class="text-[11px] font-bold uppercase text-stone-400">Espèces</p>
-          <p id="kpiCash" class="text-xl font-extrabold text-emerald-700 mt-1">0 FCFA</p>
-        </div>
-        <div class="bg-white rounded-2xl border border-stone-200 p-4">
-          <p class="text-[11px] font-bold uppercase text-stone-400">Commandes</p>
-          <p id="kpiOrdersCount" class="text-xl font-extrabold text-[#D97724] mt-1">0</p>
-        </div>
-      </div>
-
-      <!-- Identité du restaurant -->
-      <div class="bg-white rounded-2xl border border-stone-200 p-4 sm:p-5 space-y-3">
-        <h3 class="font-extrabold text-sm text-[#174D3C]">Identité de BIO-RESTAU de chez SHANA</h3>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <input id="brandNameInput" type="text" placeholder="Nom du restaurant" class="px-3 py-2 rounded-xl border border-stone-200 bg-[#F8F3E9]/50 text-xs font-bold" />
-          <input id="brandLogoInput" type="text" placeholder="URL du logo (ou fichier)" class="px-3 py-2 rounded-xl border border-stone-200 bg-[#F8F3E9]/50 text-xs" />
-          <input id="brandBannerInput" type="text" placeholder="URL image d'accueil (ou fichier)" class="px-3 py-2 rounded-xl border border-stone-200 bg-[#F8F3E9]/50 text-xs" />
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <label class="px-3 py-1.5 rounded-xl bg-[#F8F3E9] border border-stone-200 text-xs font-bold cursor-pointer">
-            Importer Logo <input type="file" accept="image/*" class="hidden" onchange="handleImageFile(event, 'logo')" />
-          </label>
-          <label class="px-3 py-1.5 rounded-xl bg-[#F8F3E9] border border-stone-200 text-xs font-bold cursor-pointer">
-            Importer Bannière <input type="file" accept="image/*" class="hidden" onchange="handleImageFile(event, 'banner')" />
-          </label>
-          <button type="button" onclick="saveBrandSettings()" class="px-4 py-1.5 rounded-xl bg-[#174D3C] text-white text-xs font-bold">Enregistrer l'identité</button>
-        </div>
-      </div>
-
-      <!-- Garnitures optionnelles -->
-      <div class="bg-white rounded-2xl border border-stone-200 p-4 sm:p-5 space-y-3">
-        <h3 class="font-extrabold text-sm text-[#174D3C]">Garnitures optionnelles</h3>
-        <form onsubmit="addGarnishOption(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2">
-          <input id="newGarnishName" type="text" required placeholder="Nom (ex: Attiéké)" class="px-3 py-2 rounded-xl border border-stone-200 bg-[#F8F3E9]/50 text-xs" />
-          <input id="newGarnishPrice" type="number" required min="50" step="50" placeholder="Prix (FCFA)" class="px-3 py-2 rounded-xl border border-stone-200 bg-[#F8F3E9]/50 text-xs" />
-          <input id="newGarnishEmoji" type="text" placeholder="Emoji (ex: 🍚)" class="px-3 py-2 rounded-xl border border-stone-200 bg-[#F8F3E9]/50 text-xs text-center" />
-          <button type="submit" class="px-4 py-2 rounded-xl bg-[#D97724] text-white text-xs font-bold">+ Ajouter garniture</button>
-        </form>
-        <div id="managerGarnishesList" class="flex flex-wrap gap-2"></div>
-      </div>
-
-      <!-- Commandes -->
-      <div class="bg-white rounded-2xl border border-stone-200 overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead class="bg-[#F8F3E9] text-stone-600 uppercase text-[10px]">
-              <tr>
-                <th class="px-4 py-2.5">Table / Client</th>
-                <th class="px-4 py-2.5">Détails</th>
-                <th class="px-4 py-2.5">Montant</th>
-                <th class="px-4 py-2.5">Paiement</th>
-                <th class="px-4 py-2.5">Statut</th>
-                <th class="px-4 py-2.5 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody id="managerOrdersBody" class="divide-y divide-stone-100"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Menu -->
-      <div class="bg-white rounded-2xl border border-stone-200 p-4 sm:p-5 space-y-4">
-        <h3 class="font-extrabold text-sm text-[#174D3C]">Gestion du Menu</h3>
-        <form onsubmit="addMenuItem(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
-          <input id="newItemName" type="text" required placeholder="Nom du plat / boisson" class="lg:col-span-2 px-3 py-2 rounded-xl border border-stone-200 bg-[#F8F3E9]/50 text-xs" />
-          <select id="newItemCategory" class="px-3 py-2 rounded-xl border border-stone-200 bg-[#F8F3E9]/50 text-xs font-bold">
-            <option value="food">Plat</option>
-            <option value="drink">Boisson</option>
-          </select>
-          <input id="newItemPrice" type="number" required min="100" step="50" placeholder="Prix (FCFA)" class="px-3 py-2 rounded-xl border border-stone-200 bg-[#F8F3E9]/50 text-xs" />
-          <input id="newItemEmoji" type="text" placeholder="Emoji" class="px-3 py-2 rounded-xl border border-stone-200 bg-[#F8F3E9]/50 text-xs text-center" />
-          <button type="submit" class="px-4 py-2 rounded-xl bg-[#D97724] text-white text-xs font-bold">+ Ajouter</button>
-          <input id="newItemImage" type="text" placeholder="URL photo (optionnel)" class="sm:col-span-2 lg:col-span-2 px-3 py-2 rounded-xl border border-stone-200 bg-[#F8F3E9]/50 text-xs" />
-          <label class="px-3 py-2 rounded-xl bg-[#F8F3E9] border border-stone-200 text-xs font-bold text-center cursor-pointer flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-image text-[#174D3C]"></i> Importer photo
-            <input type="file" accept="image/*" class="hidden" onchange="handleMenuImageFile(event)" />
-          </label>
-          <input id="newItemDesc" type="text" placeholder="Description..." class="sm:col-span-2 lg:col-span-3 px-3 py-2 rounded-xl border border-stone-200 bg-[#F8F3E9]/50 text-xs" />
-        </form>
-        <div id="managerMenuGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
-      </div>
-    </section>
-
-    <!-- =========================================================
-         5. ESPACE LIVREUR
-    ========================================================== -->
-    <section id="viewCourier" class="hidden space-y-4">
-      <div>
-        <h2 class="text-xl font-extrabold text-[#174D3C]">Espace Livreur</h2>
-        <p class="text-xs text-stone-500">Suivi GPS haute précision (<code>enableHighAccuracy</code>), étapes de livraison et Google Maps.</p>
-      </div>
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div id="courierOrdersList" class="lg:col-span-7 space-y-3"></div>
-        <div class="lg:col-span-5 bg-white rounded-3xl border border-[#174D3C]/15 p-4 space-y-3">
-          <h3 class="font-extrabold text-sm text-[#174D3C]">Carte de livraison</h3>
-          <div id="courierMap" class="w-full h-64 rounded-2xl overflow-hidden border border-stone-200 z-0"></div>
-          <p id="courierGpsStatus" class="text-[11px] text-stone-600 font-mono">GPS : en attente de partage</p>
-          <button type="button" onclick="shareCourierGps()" class="w-full py-2.5 rounded-xl bg-[#174D3C] text-white text-xs font-bold cursor-pointer">
-            <i class="fa-solid fa-location-crosshairs"></i> Partager ma position GPS exacte
-          </button>
-
-          <div id="courierManualFallback" class="pt-2 border-t border-stone-100 space-y-2">
-            <p class="text-[11px] font-bold text-[#174D3C]">Mise à jour manuelle (si GPS bloqué par l'aperçu)</p>
-            <input id="manualPositionInput" type="text" placeholder="Quartier / repère (ex: Toumodi Centre)" class="w-full px-3 py-2 rounded-xl border border-stone-200 bg-[#F8F3E9]/60 text-xs" />
-            <div class="grid grid-cols-2 gap-2">
-              <input id="manualLatInput" type="number" step="0.00001" placeholder="Lat (ex: 6.5579)" class="px-2.5 py-1.5 rounded-xl border border-stone-200 bg-white text-xs font-mono" />
-              <input id="manualLngInput" type="number" step="0.00001" placeholder="Lng (ex: -5.0177)" class="px-2.5 py-1.5 rounded-xl border border-stone-200 bg-white text-xs font-mono" />
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" onclick="applyManualCourierPosition()" class="py-2 rounded-xl bg-[#D97724] text-white text-xs font-bold cursor-pointer">
-                Mettre à jour position
-              </button>
-              <a id="courierGoogleMapsLink" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" class="py-2 rounded-xl bg-[#F8F3E9] text-[#174D3C] border border-[#174D3C]/20 text-xs font-bold flex items-center justify-center gap-1">
-                <i class="fa-solid fa-map-location-dot"></i> Google Maps
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-  </main>
+    </main>
 
   <!-- ===================== BARRE PANIER FLOTTANTE ===================== -->
   <div id="floatingCartBar" class="hidden fixed bottom-3 left-3 right-3 z-40 max-w-2xl mx-auto bg-[#174D3C] text-white rounded-2xl px-4 py-3 shadow-xl flex items-center justify-between gap-3 no-print">
@@ -549,20 +355,6 @@
           <div class="w-10 h-10 rounded-xl bg-[#EAF2EE] text-[#174D3C] flex items-center justify-center shrink-0"><i class="fa-solid fa-motorcycle"></i></div>
           <div><p class="font-extrabold text-sm">5. Espace Livreur</p><p class="text-xs text-stone-500">Trajets, GPS en direct & Google Maps</p></div>
         </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================== PIN GÉRANT ===================== -->
-  <div id="pinModal" class="hidden fixed inset-0 z-50 bg-stone-900/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-xs w-full p-5 shadow-2xl border border-stone-200 space-y-3 text-center">
-      <h3 class="font-extrabold text-base text-[#174D3C]">Accès Gérant</h3>
-      <p class="text-xs text-stone-500">Saisissez le code PIN administrateur</p>
-      <input id="managerPinInput" type="password" maxlength="8" placeholder="••••" class="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-center text-lg font-extrabold tracking-widest" />
-      <p id="pinErrorMsg" class="hidden text-[11px] font-bold text-red-600">Code PIN incorrect.</p>
-      <div class="grid grid-cols-2 gap-2">
-        <button type="button" onclick="closePinModal()" class="py-2 rounded-xl bg-stone-100 text-stone-700 font-bold text-xs cursor-pointer">Annuler</button>
-        <button type="button" onclick="verifyManagerPin()" class="py-2 rounded-xl bg-[#174D3C] text-white font-bold text-xs cursor-pointer">Valider</button>
       </div>
     </div>
   </div>
@@ -711,6 +503,7 @@
   </div>
 
   <script>
+    const PAGE = "client";
     const STORAGE_MENU_KEY = "shana_menu_v2";
     const STORAGE_GARNISH_KEY = "shana_garnish_v1";
     const STORAGE_ORDERS_KEY = "shana_orders_v1";
@@ -718,7 +511,6 @@
     const STORAGE_REVIEWS_KEY = "shana_reviews_v1";
     const STORAGE_BRAND_KEY = "shana_brand_v1";
     const STORAGE_RECEIPT_KEY = "shana_receipt_v1";
-    const MANAGER_PIN_HASH = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBknFKo61JP2OtcS1RafwF9nyPm_wL_w7A",
@@ -838,11 +630,11 @@
     let lastReceipt = loadJSON(STORAGE_RECEIPT_KEY, null);
 
     const tableSelectEl = document.getElementById("tableSelect");
-    for (let i = 1; i <= 50; i++) {
+    for (let i = 1; tableSelectEl && i <= 50; i++) {
       const n = String(i).padStart(2, "0");
       tableSelectEl.add(new Option("Table " + n, n));
     }
-    tableSelectEl.value = "01";
+    if (tableSelectEl) tableSelectEl.value = "01";
     let cart = loadJSON("shana_cart_v1", []);
     let orderMode = "dinein";
     let deliveryZone = "city";
@@ -1838,45 +1630,16 @@
       if (mode === "livreur") setTimeout(updateMapsUI, 120);
     }
 
-    function requestManagerAccess() {
-      document.getElementById("portalModal").classList.add("hidden");
-      if (isManagerAuthenticated) {
-        selectAppMode("gerant");
-        return;
-      }
-      document.getElementById("pinErrorMsg").classList.add("hidden");
-      document.getElementById("managerPinInput").value = "";
-      document.getElementById("pinModal").classList.remove("hidden");
-    }
-
-    function closePinModal() {
-      document.getElementById("pinModal").classList.add("hidden");
-    }
-
-    async function verifyManagerPin() {
-      const pin = document.getElementById("managerPinInput").value || "";
-      const hash = await sha256Hex(pin);
-      if (hash === MANAGER_PIN_HASH || pin === "1234") {
-        isManagerAuthenticated = true;
-        closePinModal();
-        selectAppMode("gerant");
-      } else {
-        document.getElementById("pinErrorMsg").classList.remove("hidden");
-      }
-    }
+    function requestManagerAccess() { selectAppMode("gerant"); }
 
     function scrollToOrderColumn() {
       document.getElementById("orderColumn")?.scrollIntoView({ behavior: "smooth" });
     }
 
     function renderAll() {
-      renderMenu();
-      renderCart();
-      renderKitchen();
-      renderBar();
-      renderManager();
-      renderCourier();
-      renderTableSummary();
+      if (PAGE === "client") { renderMenu(); renderCart(); renderTableSummary(); return; }
+      renderKitchen(); renderBar(); renderCourier();
+      if (PAGE === "gerant") renderManager();
     }
 
     document.getElementById("openPortalBtn")?.addEventListener("click", () => {
@@ -1935,5 +1698,6 @@
       initFirebaseListener();
     });
   </script>
+  <script src="cloud.js"></script>
 </body>
 </html>
