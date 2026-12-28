@@ -23,13 +23,23 @@ initFirebaseListener = function () {
       return start(user);
     }
     if (!user || user.isAnonymous) return showLogin();
-    const snap = await col("staff").doc(user.uid).get().catch(fail);
+    let snap;
+    try { snap = await col("staff").doc(user.uid).get(); }
+    catch (e) { showLogin(); return say(`Lecture du rôle refusée (${e.code}). Vérifiez que les règles Firestore sont publiées.`); }
     const role = snap && snap.exists && snap.data().role;
-    if (role !== PAGE && role !== "gerant") { showToast("Compte non autorisé.", "error"); return auth.signOut(); }
+    if (role !== PAGE && role !== "gerant") {
+      showLogin();
+      return say(role ? `Ce compte a le rôle « ${role} », pas « ${PAGE} ».` : `Mot de passe correct, mais il manque le document staff/${user.uid} avec le champ role = ${PAGE}.`);
+    }
     document.getElementById("login")?.remove();
     start(user);
   });
 };
+
+function say(text) {
+  const el = document.getElementById("loginError");
+  if (el) { el.textContent = text; el.style.userSelect = "all"; el.style.wordBreak = "break-all"; }
+}
 
 function showLogin() {
   if (document.getElementById("login")) return;
@@ -38,9 +48,12 @@ function showLogin() {
     <input id="password" type="password" required placeholder="Mot de passe" class="w-full border rounded-xl p-3">
     <p id="loginError" class="text-red-600 text-xs font-bold"></p>
     <button class="w-full bg-[#D97724] text-white font-bold rounded-xl p-3">Se connecter</button></form></div>`);
-  document.querySelector("#login form").onsubmit = e => {
+  document.querySelector("#login form").onsubmit = async e => {
     e.preventDefault();
-    auth.signInWithEmailAndPassword(`${PAGE}@shana.app`, password.value).catch(() => { document.getElementById("loginError").textContent = "Connexion refusée : vérifiez le mot de passe et la connexion Internet."; });
+    say("Connexion en cours…");
+    if (auth.currentUser && !auth.currentUser.isAnonymous) await auth.signOut();
+    auth.signInWithEmailAndPassword(`${PAGE}@shana.app`, password.value)
+      .catch(e => say(`Connexion refusée pour ${PAGE}@shana.app (${e.code}).`));
   };
 }
 
