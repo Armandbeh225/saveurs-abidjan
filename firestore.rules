@@ -17,6 +17,7 @@ service cloud.firestore {
         && request.resource.data.clientUid == request.auth.uid
         && request.resource.data.paid == false
         && !('discount' in request.resource.data)
+        && !('receiptNo' in request.resource.data)
         && request.resource.data.kitchenStatus == 'pending'
         && request.resource.data.barStatus == 'pending'
         && request.resource.data.items.size() <= 40;

@@ -1,6 +1,6 @@
 // Gestion (gérant seulement) : argent, stock, réductions, export Excel
 let ops = [], opsOn = false, period = "jour";
-const TYPES = { recette: "Autre recette", depense: "Dépense", salaire: "Salaire", epargne: "Épargne (dépôt)", retrait: "Retrait d'épargne", stock: "Achat pour le stock", perte: "Perte / offert / personnel", apport: "Fonds de caisse / apport", reglement: "Paiement d'un fournisseur", cloture: "Clôture de caisse (argent compté)" };
+const TYPES = { recette: "Autre recette", depense: "Dépense", salaire: "Salaire", epargne: "Épargne : mettre de côté pour le restau", retrait: "Utiliser l'épargne", stock: "Achat pour le stock", perte: "Perte / offert / personnel", apport: "Fonds de caisse / apport", reglement: "Paiement d'un fournisseur", cloture: "Clôture de caisse (argent compté)" };
 const CATS = ["Marché", "Boissons", "Gaz / charbon", "Matériel", "Loyer", "Eau / électricité", "Transport", "Impôts / taxes", "Autre"];
 const live = () => ops.filter(o => !o.cancelled);
 const saleDay = o => dayOf(o.paidAt || o.createdAt);
@@ -20,7 +20,15 @@ function debts() {
 }
 const today = () => new Date().toLocaleDateString("fr-CA");
 const dayOf = t => new Date(t).toLocaleDateString("fr-CA");
-const inPeriod = d => period === "tout" || (period === "jour" ? d === today() : d.slice(0, 7) === today().slice(0, 7));
+const inPeriod = d => {
+  const now = today();
+  if (period === "tout") return true;
+  if (period === "jour") return d === now;
+  if (period === "semaine") { const m = new Date(); m.setDate(m.getDate() - (m.getDay() + 6) % 7); return d >= m.toLocaleDateString("fr-CA") && d <= now; }
+  if (period === "mois") return d.slice(0, 7) === now.slice(0, 7);
+  if (d.slice(0, 4) !== now.slice(0, 4)) return false;
+  return period === "annee" || Math.ceil(d.slice(5, 7) / 3) === Math.ceil(now.slice(5, 7) / 3);
+};
 const productOf = i => {
   if (i.category === "drink") return i.name;
   if (/^poulet/i.test(i.name)) return "Poulet";
@@ -58,9 +66,8 @@ function buildPanel() {
   box.id = "finance";
   box.className = "bg-white rounded-2xl border p-4 space-y-3 text-xs col-span-full";
   box.innerHTML = `<h3 class="font-extrabold text-base text-[#174D3C]">Gestion</h3>
-    <select id="fPeriod" class="${field}"><option value="jour">Aujourd'hui</option><option value="mois">Ce mois</option><option value="tout">Depuis le début</option></select>
-    <div id="fOut" class="space-y-3"></div>
-    <p class="font-bold">Nouvelle opération</p>
+    <p class="font-bold text-sm">Nouvelle opération</p>
+    <div class="grid grid-cols-2 gap-2"><button type="button" id="fMoney" class="rounded-xl border p-3 font-bold">Argent</button><button type="button" id="fGoods" class="rounded-xl border p-3 font-bold">Saisir le stock</button></div>
     <select id="fType" class="${field}">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
     <select id="fProduct" class="${field}"></select>
     <input id="fQty" type="number" min="1" placeholder="Quantité (pièces)" class="${field}">
@@ -71,7 +78,10 @@ function buildPanel() {
     <input id="fNote" maxlength="120" placeholder="Détail (matériel, nom de l'employé...)" class="${field}">
     <input id="fDate" type="date" value="${today()}" class="${field}">
     <button id="fSave" class="w-full bg-[#174D3C] text-white rounded-xl p-3 font-bold">Enregistrer</button>
-    <button id="fExport" class="w-full bg-[#D97724] text-white rounded-xl p-3 font-bold">Télécharger le fichier Excel</button>`;
+    <button id="fExport" class="w-full bg-[#D97724] text-white rounded-xl p-3 font-bold">Télécharger le fichier Excel</button>
+    <p class="font-bold text-sm border-t pt-3">Informations</p>
+    <select id="fPeriod" class="${field}"><option value="jour">Aujourd'hui</option><option value="mois">Ce mois</option><option value="tout">Depuis le début</option></select>
+    <div id="fOut" class="space-y-3"></div>`;
   document.getElementById("viewManager").prepend(box);
   const $ = id => document.getElementById(id);
   const adapt = () => {
@@ -88,7 +98,14 @@ function buildPanel() {
     $("fProduct").innerHTML = products().map(p => `<option>${escapeHtml(p)}</option>`).join("");
     $("fQty").placeholder = "Quantité en pièces (carton : 8 ou 10 poissons)";
   };
-  $("fType").onchange = adapt; adapt();
+  const mode = goods => {
+    [...$("fType").options].forEach(o => o.hidden = o.disabled = ["stock", "perte"].includes(o.value) !== goods);
+    $("fType").value = goods ? "stock" : "depense";
+    [["fGoods", goods], ["fMoney", !goods]].forEach(([id, on]) => ["bg-[#174D3C]", "text-white"].forEach(c => $(id).classList.toggle(c, on)));
+    adapt();
+  };
+  $("fType").onchange = adapt; $("fMoney").onclick = () => mode(false); $("fGoods").onclick = () => mode(true); mode(false);
+  buildTabs(box);
   $("fPeriod").onchange = e => { period = e.target.value; drawFinance(); };
   $("fSave").onclick = () => {
     const type = $("fType").value, goods = ["stock", "perte"].includes(type);
@@ -117,17 +134,49 @@ function cancelOp(id) { // rien n'est effacé : l'opération reste visible, annu
   const reason = (prompt("Motif de l'annulation :") || "").trim();
   if (reason) col("finance").doc(id).update({ cancelled: true, reason, cancelledAt: Date.now() }).catch(fail);
 }
-const pay = (id, paymentMethod) => patch(id, { paid: true, paymentMethod, paidAt: Date.now() });
+const pay = (id, paymentMethod) => patch(id, { paid: true, paymentMethod, paidAt: Date.now(), receiptNo: Math.max(0, ...orders.map(o => num(o.receiptNo))) + 1 });
+markOrderPaid = id => pay(id, orders.find(o => o.id === id).paymentMethod);
+
+function cards(t, all) {
+  const card = (label, value, color = "text-[#174D3C]") => `<div class="rounded-2xl border p-3"><p class="text-[10px] uppercase font-bold text-stone-500">${label}</p><p class="text-base font-extrabold ${color}">${formatFCFA(value)}</p></div>`;
+  const profit = t["Résultat (recettes - dépenses)"];
+  return `<div class="grid grid-cols-2 gap-2"><div class="col-span-2">${card("Bénéfice", profit, profit < 0 ? "text-red-600" : "text-emerald-700")}</div>
+    ${card("Recettes", t["Ventes payées"] + t["Autres recettes"])}${card("Dépenses", t["Dépenses"])}${card("Salaires", t["Salaires"])}
+    ${card("Épargne du restau (total)", all["Épargne nette"], "text-[#D97724]")}${card("Espèces en caisse", balance("Espèces"))}${card("Mobile Money", balance("Mobile Money"))}</div>`;
+}
+
+function buildTabs(finance) { // un bouton par partie du tableau de bord
+  const view = document.getElementById("viewManager");
+  const find = sel => [...view.children].find(c => c.querySelector(sel));
+  const identity = [...view.children].find(c => c.querySelector("h3")?.textContent.includes("Identité"));
+  const tabs = [["Gestion", [finance]], ["Identité de BIO-RESTAU de chez SHANA", [identity]], ["Avis des clients", [find("#reviewList")]],
+    ["Gestion du menu et garnitures", [find("#managerMenuGrid"), find("#managerGarnishesList")]], ["Tableau de suivi des clients", [find("table")]]];
+  const nav = document.createElement("div");
+  nav.className = "grid grid-cols-2 gap-2";
+  tabs.forEach(([label, parts]) => {
+    parts.forEach(p => p?.classList.add("hidden"));
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label;
+    b.className = "rounded-2xl border-2 border-[#174D3C] p-3 text-xs font-extrabold bg-white text-[#174D3C]" + (label === "Gestion" ? " col-span-2" : "");
+    b.onclick = () => {
+      const open = parts[0]?.classList.contains("hidden");
+      tabs.forEach(t => t[1].forEach(p => p?.classList.add("hidden")));
+      [...nav.children].forEach(x => x.classList.remove("!bg-[#174D3C]", "!text-white"));
+      if (open) { parts.forEach(p => p?.classList.remove("hidden")); b.classList.add("!bg-[#174D3C]", "!text-white"); }
+    };
+    nav.append(b);
+  });
+  const kpis = document.getElementById("kpiTotalRevenue").closest(".grid");
+  kpis.after(nav);
+  tabs.forEach(t => t[1].forEach(p => p && view.append(p)));
+}
 
 function drawFinance() {
   const row = (a, b) => `<div class="flex justify-between gap-2 border-b py-1"><span>${a}</span><b class="text-right">${b}</b></div>`;
   const all = totals(() => true);
   const open = orders.filter(o => !o.paid && o.items.length);
   document.getElementById("fOut").innerHTML =
-    Object.entries(totals(inPeriod)).map(([k, v]) => row(k, formatFCFA(v))).join("") +
-    row("Espèces en caisse (attendu)", formatFCFA(balance("Espèces"))) +
-    row("Mobile Money (attendu)", formatFCFA(balance("Mobile Money"))) +
-    row("Épargne totale", formatFCFA(all["Épargne nette"])) +
+    cards(totals(inPeriod), all) +
     debts().map(([k, v]) => row("Dette : " + escapeHtml(k), formatFCFA(v))).join("") +
     `<p class="font-bold pt-2">Stock : vendus / restants</p>` +
     stockRows().map(s => row(escapeHtml(s.p), `${s.soldPeriod} / <span class="${s.left !== null && s.left <= 3 ? "text-red-600" : ""}">${s.left ?? "à saisir"}</span>`)).join("") +

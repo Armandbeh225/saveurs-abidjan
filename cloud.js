@@ -93,7 +93,7 @@ function start(user) {
     if (PAGE === "livreur" || PAGE === "gerant") track();
   }, fail);
   if (PAGE === "gerant") col("reviews").orderBy("date", "desc").limit(50).onSnapshot(s => {
-    document.getElementById("reviewList").innerHTML = s.docs.map(d => { const r = d.data(); return `<p class="text-xs border-b py-2"><b>${"★".repeat(Math.min(5, Math.max(0, num(r.rating))))}</b> ${escapeHtml(r.comment)}</p>`; }).join("") || "Aucun avis.";
+    document.getElementById("reviewList").innerHTML = s.docs.map(d => { const r = d.data(); return `<p class="text-xs border-b py-2"><b>${"★".repeat(Math.min(5, Math.max(0, num(r.rating))))}</b> <b>${escapeHtml(r.name || "Anonyme")}</b> : ${escapeHtml(r.comment)}</p>`; }).join("") || "Aucun avis.";
   }, fail);
 }
 
@@ -177,7 +177,7 @@ if (PAGE === "client") {
   };
   submitReviewAndClose = async function () {
     const comment = document.getElementById("reviewCommentInput").value.trim().slice(0, 500);
-    try { await col("reviews").add({ uid: auth.currentUser.uid, rating: selectedRating, comment, date: Date.now() }); }
+    try { await col("reviews").add({ uid: auth.currentUser.uid, rating: selectedRating, comment, name: String(orders[0]?.clientName || document.getElementById("clientNameInput")?.value || "").slice(0, 60), date: Date.now() }); }
     catch (e) { return fail(e); }
     showBye();
   };
@@ -194,8 +194,9 @@ openLastReceipt = function () {
     <div class="relative space-y-3" style="mix-blend-mode:multiply">
       <img src="logo.jpg" alt="Chez Shana" class="w-32 mx-auto">
       <p class="text-center font-extrabold text-[#174D3C] tracking-widest">REÇU DE PAIEMENT</p>
+      <p class="text-center text-2xl font-extrabold text-[#D97724] break-words">${escapeHtml(r.clientName)}</p>
       <div class="border-y border-dashed border-[#C5A15A] py-2 space-y-1">
-        ${row("N°", r.id)}${row("Date", new Date(r.createdAt).toLocaleString("fr-FR"))}${row("Client", r.clientName)}${row("Paiement", r.paymentMethod)}
+        ${row("Reçu N°", receiptCode(r))}${row("Date", new Date(r.createdAt).toLocaleString("fr-FR"))}${row("Client", r.clientName)}${row("Paiement", r.paymentMethod)}
       </div>
       ${r.items.map(i => `<div class="flex justify-between gap-3"><span>${i.qty}× ${escapeHtml(i.name)}</span><b class="whitespace-nowrap">${formatFCFA(i.price * i.qty)}</b></div>`).join("")}
       ${r.discount ? row("Réduction", "- " + formatFCFA(num(r.discount))) : ""}
@@ -219,14 +220,15 @@ downloadReceiptText = async function () { // enregistre le reçu en image
   }, [""]);
   const lines = r.items.map(i => ({ text: wrap(`${i.qty}× ${i.name}`, 440), price: formatFCFA(i.price * i.qty) }));
   c.width = W;
-  c.height = 700 + lines.reduce((s, l) => s + l.text.length * 34 + 12, 0);
+  c.height = 760 + lines.reduce((s, l) => s + l.text.length * 34 + 12, 0);
   x.fillStyle = "#fff"; x.fillRect(0, 0, W, c.height);
   x.globalAlpha = 0.08; x.drawImage(logo, 60, (c.height - 600) / 2, 600, 600); x.globalAlpha = 1;
   x.globalCompositeOperation = "multiply"; x.drawImage(logo, 240, 10, 240, 240); x.globalCompositeOperation = "source-over";
   const put = (t, px, y, align = "left", color = "#292524", font = "26px sans-serif") => { x.textAlign = align; x.fillStyle = color; x.font = font; x.fillText(t, px, y); };
   put("REÇU DE PAIEMENT", 360, 290, "center", "#174D3C", "bold 32px sans-serif");
-  let y = 345;
-  [["N°", r.id], ["Date", new Date(r.createdAt).toLocaleString("fr-FR")], ["Client", r.clientName], ["Paiement", r.paymentMethod]].forEach(([a, b]) => {
+  put(String(r.clientName).slice(0, 24), 360, 345, "center", "#D97724", "bold 44px sans-serif");
+  let y = 400;
+  [["Reçu N°", receiptCode(r)], ["Date", new Date(r.createdAt).toLocaleString("fr-FR")], ["Client", r.clientName], ["Paiement", r.paymentMethod]].forEach(([a, b]) => {
     put(a, 50, y, "left", "#78716c"); put(String(b).slice(0, 34), 670, y, "right"); y += 38;
   });
   x.fillStyle = "#C5A15A"; x.fillRect(50, y - 10, 620, 3); y += 40;
