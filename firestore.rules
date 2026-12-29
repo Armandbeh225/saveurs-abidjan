@@ -16,6 +16,7 @@ service cloud.firestore {
       allow create: if signed() && id.matches('CMD-[0-9]+-[a-z0-9]+')
         && request.resource.data.clientUid == request.auth.uid
         && request.resource.data.paid == false
+        && !('discount' in request.resource.data)
         && request.resource.data.kitchenStatus == 'pending'
         && request.resource.data.barStatus == 'pending'
         && request.resource.data.items.size() <= 40;
@@ -25,6 +26,11 @@ service cloud.firestore {
         || (role() == 'bar' && changes(['barStatus']))
         || (role() == 'livreur' && resource.data.mode == 'delivery' && changes(['deliveryStatus', 'courierUid', 'path']));
       allow delete: if role() == 'gerant';
+    }
+    match /finance/{id} {
+      allow read, create: if role() == 'gerant';
+      allow update: if role() == 'gerant' && changes(['cancelled', 'reason', 'cancelledAt']);
+      allow delete: if false;
     }
     match /reviews/{id} {
       allow create: if signed() && request.resource.data.uid == request.auth.uid

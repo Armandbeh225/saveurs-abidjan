@@ -9,7 +9,7 @@ const num = v => Number(v) || 0;
 
 function clean(d) { // neutralise toute donnée saisie par un client
   const o = d.data();
-  return { ...o, id: d.id, total: num(o.total),
+  return { ...o, id: d.id, total: num(o.total) - num(o.discount),
     items: (o.items || []).map(i => ({ name: String(i.name), qty: num(i.qty), price: num(i.price), category: ["drink", "garnish"].includes(i.category) ? i.category : "food" })),
     kitchenStatus: STATUS.includes(o.kitchenStatus) ? o.kitchenStatus : "pending" };
 }
@@ -198,6 +198,7 @@ openLastReceipt = function () {
         ${row("N°", r.id)}${row("Date", new Date(r.createdAt).toLocaleString("fr-FR"))}${row("Client", r.clientName)}${row("Paiement", r.paymentMethod)}
       </div>
       ${r.items.map(i => `<div class="flex justify-between gap-3"><span>${i.qty}× ${escapeHtml(i.name)}</span><b class="whitespace-nowrap">${formatFCFA(i.price * i.qty)}</b></div>`).join("")}
+      ${r.discount ? row("Réduction", "- " + formatFCFA(num(r.discount))) : ""}
       <div class="flex justify-between items-center bg-[#174D3C] text-white rounded-xl px-3 py-2 text-sm font-extrabold"><span>TOTAL</span><span>${formatFCFA(r.total)}</span></div>
       <p class="text-center text-[#D97724] font-bold">Merci et à bientôt !</p>
     </div>`;
