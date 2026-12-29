@@ -28,21 +28,6 @@ async function pdf(title, sections, file, big) {
   doc.save(file + ".pdf");
 }
 
-const receiptPdf = id => {
-  const r = orders.find(o => o.id === id);
-  pdf("REÇU DE PAIEMENT " + receiptCode(r), [["Détail", ["Article", "Montant"], [...r.items.map(i => [`${i.qty}× ${i.name}`, money(i.price * i.qty)]), ...(r.discount ? [["Réduction", "- " + money(num(r.discount))]] : []), ["TOTAL", money(r.total)]]],
-    ["Paiement", ["Date", "Moyen"], [[date(r.paidAt || r.createdAt), r.paymentMethod]]]], "recu-" + receiptCode(r), r.clientName);
-};
-
-function whatsapp(id) {
-  const r = orders.find(o => o.id === id);
-  let n = String(r.phone || "").replace(/\D/g, "").replace(/^00/, "");
-  if (n.length === 10) n = "225" + n;
-  if (n.length < 11) return showToast("Numéro WhatsApp absent ou incomplet.", "error");
-  const text = `*BIO-RESTAU de chez SHANA*\nReçu ${receiptCode(r)}\nClient : ${r.clientName}\nDate : ${date(r.paidAt || r.createdAt)}\n${r.items.map(i => `${i.qty}× ${i.name} : ${money(i.price * i.qty)}`).join("\n")}${r.discount ? `\nRéduction : - ${money(num(r.discount))}` : ""}\n*TOTAL : ${money(r.total)}*\nMerci et à bientôt !`;
-  window.open(`https://wa.me/${n}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
-}
-
 const PARTS = ["Tableau de bord", "Suivi des commandes", "Recettes", "Dépenses", "Salaires", "Épargne", "Trésorerie et dettes", "Stock"];
 function report(part) {
   const choice = document.getElementById("dlPeriod");
@@ -92,9 +77,14 @@ function buildDownloads(finance) {
 let extraBuilt = false, query = "";
 function drawClients() {
   const match = s => s.toLowerCase().includes(query);
-  document.getElementById("clientList").innerHTML = orders.filter(o => match(`${o.clientName} ${o.phone}`)).slice(0, 40).map(o => `<div class="border rounded-xl p-2 text-xs space-y-1">
-    <p><b>${escapeHtml(o.clientName)}</b> · ${escapeHtml(o.phone)} · ${date(o.createdAt)} · ${formatFCFA(o.total)}</p><p>${escapeHtml(itemsText(o))}</p>
-    ${o.paid ? `<div class="flex gap-2"><button onclick="whatsapp('${o.id}')" class="flex-1 bg-emerald-700 text-white rounded-lg p-2 font-bold">Reçu par WhatsApp</button><button onclick="receiptPdf('${o.id}')" class="flex-1 border rounded-lg p-2 font-bold">Reçu PDF</button></div>` : "<p class='text-[#D97724]'>À encaisser</p>"}</div>`).join("") || "<p class='text-xs'>Aucun client trouvé.</p>";
+  const visits = [...new Map(orders.filter(o => match(`${o.clientName} ${o.phone}`)).map(o => [visitKey(o), o])).values()];
+  document.getElementById("clientList").innerHTML = visits.slice(0, 40).map(o => {
+    const all = visitOrders(o), paid = all.filter(x => x.paid), due = all.filter(x => !x.paid);
+    return `<div class="border rounded-xl p-2 text-xs space-y-1"><p><b>${escapeHtml(o.clientName)}</b> · ${escapeHtml(o.phone)} · ${date(o.createdAt)} · ${formatFCFA(all.reduce((t, x) => t + x.total, 0))}</p>
+    ${all.map(x => `<p>${orderCode(x)} : ${escapeHtml(itemsText(x))}</p>`).join("")}
+    ${due.length ? `<p class="text-[#D97724]">${due.length} commande(s) à encaisser</p>` : ""}
+    ${paid.length ? `<div class="flex gap-2"><button onclick="whatsapp('${paid[0].id}')" class="flex-1 bg-emerald-700 text-white rounded-lg p-2 font-bold">Reçu PDF par WhatsApp</button><button onclick="receiptPdf('${paid[0].id}')" class="flex-1 border rounded-lg p-2 font-bold">Télécharger PDF</button></div>` : ""}</div>`;
+  }).join("") || "<p class='text-xs'>Aucun client trouvé.</p>";
   document.querySelectorAll("#viewManager tbody tr").forEach(tr => tr.hidden = !match(tr.textContent));
 }
 
@@ -125,4 +115,91 @@ if (PAGE === "client") {
     }
     drawClients();
   };
+}
+
+// ---- Un seul reçu par visite ----
+const orderCode = o => "C-" + o.id.slice(-6).toUpperCase();
+const visitKey = o => `${o.clientUid || o.id}|${o.visit || dayOf(o.createdAt)}`;
+const visitOrders = o => orders.filter(x => visitKey(x) === visitKey(o)).sort((a, b) => a.createdAt - b.createdAt);
+
+async function receiptCanvas(first) {
+  const list = visitOrders(first).filter(o => o.paid);
+  if (!list.length) return null;
+  const numbered = list.find(o => o.receiptNo) || list[0];
+  const logo = new Image(); logo.src = LOGO_PDF; await logo.decode();
+  const c = document.createElement("canvas"), x = c.getContext("2d");
+  const rows = []; // [gauche, droite, type]
+  list.forEach(o => {
+    rows.push([`Commande ${orderCode(o)}`, new Date(o.createdAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), "title"]);
+    o.items.forEach(i => rows.push([`${i.qty}× ${i.name}`, money(i.price * i.qty)]));
+    if (o.discount) rows.push(["Réduction", "- " + money(num(o.discount))]);
+  });
+  c.width = 720; c.height = 700 + rows.length * 40;
+  x.fillStyle = "#fff"; x.fillRect(0, 0, 720, c.height);
+  x.drawImage(logo, 240, 10, 240, 240);
+  const put = (t, px, y, color = "#292524", size = 24, align = "left", bold = "", max) => { x.fillStyle = color; x.textAlign = align; x.font = `${bold} ${size}px sans-serif`; x.fillText(t, px, y, max); };
+  put("REÇU DE PAIEMENT", 360, 290, "#174D3C", 30, "center", "bold");
+  put(first.clientName, 360, 345, "#D97724", 44, "center", "bold", 640);
+  let y = 400;
+  [["Reçu N°", receiptCode(numbered)], ["Commande(s) N°", list.map(orderCode).join(", ")], ["Date", date(list[0].createdAt)], ["Paiement", [...new Set(list.map(o => o.paymentMethod))].join(", ")]].forEach(([a, b]) => { put(a, 50, y, "#78716c"); put(b, 670, y, "#292524", 24, "right", "", 420); y += 38; });
+  x.fillStyle = "#C5A15A"; x.fillRect(50, y - 14, 620, 3); y += 30;
+  rows.forEach(([a, b, type]) => { const bold = type ? "bold" : ""; put(a, 50, y, type ? "#174D3C" : "#292524", 24, "left", bold, 440); put(b, 670, y, "#292524", 24, "right", bold); y += 40; });
+  x.fillStyle = "#174D3C"; x.fillRect(40, y, 640, 70);
+  put("TOTAL", 60, y + 46, "#fff", 30, "left", "bold");
+  put(money(list.reduce((t, o) => t + o.total, 0)), 660, y + 46, "#fff", 30, "right", "bold");
+  put("Merci et à bientôt !", 360, y + 122, "#D97724", 28, "center", "bold");
+  x.globalAlpha = 0.1; x.drawImage(logo, 60, (c.height - 600) / 2, 600, 600); x.globalAlpha = 1; // filigrane
+  return { canvas: c, name: "recu-" + receiptCode(numbered) + ".pdf" };
+}
+async function receiptFile(order) {
+  if (!window.jspdf) { showToast("Connexion requise pour créer le PDF.", "error"); return null; }
+  const r = await receiptCanvas(order);
+  if (!r) return null;
+  const w = 120, h = w * r.canvas.height / r.canvas.width;
+  const doc = new jspdf.jsPDF({ unit: "mm", format: [w, h], orientation: h > w ? "p" : "l" });
+  doc.addImage(r.canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, w, h);
+  return { doc, name: r.name };
+}
+const receiptPdf = async id => { const f = await receiptFile(orders.find(o => o.id === id)); if (f) f.doc.save(f.name); };
+
+async function whatsapp(id) {
+  const order = orders.find(o => o.id === id), f = await receiptFile(order);
+  if (!f) return;
+  const file = new File([f.doc.output("blob")], f.name, { type: "application/pdf" });
+  if (/android|iphone|ipad/i.test(navigator.userAgent) && navigator.canShare?.({ files: [file] })) {
+    return navigator.share({ files: [file], text: `Votre reçu, ${order.clientName}. Merci !` }).catch(() => {});
+  }
+  f.doc.save(f.name); // sur ordinateur : le PDF est à joindre à la discussion
+  let n = String(order.phone || "").replace(/\D/g, "").replace(/^00/, "");
+  if (n.length === 10) n = "225" + n;
+  if (n.length < 11) return showToast("PDF téléchargé. Numéro WhatsApp absent.", "error");
+  window.open(`https://wa.me/${n}?text=${encodeURIComponent("Voici votre reçu en pièce jointe. Merci !")}`, "_blank", "noopener");
+}
+
+openLastReceipt = async function () {
+  const order = lastReceipt || orders.find(o => o.paid);
+  const r = order && await receiptCanvas(order);
+  if (!r) return showToast("Reçu disponible après validation du paiement.");
+  const box = document.getElementById("receiptContent");
+  box.className = "overflow-y-auto max-h-[60vh]";
+  box.innerHTML = "";
+  r.canvas.style.width = "100%";
+  box.append(r.canvas);
+  document.getElementById("receiptModal").classList.remove("hidden");
+};
+downloadReceiptText = () => { const order = lastReceipt || orders.find(o => o.paid); if (order) receiptPdf(order.id); };
+
+if (PAGE === "client") {
+  const send = syncToRemote;
+  syncToRemote = function () { // même visite tant que le client reste (5 h sans commande = nouvelle visite)
+    orders.filter(o => !o.clientUid).forEach(o => {
+      let v = loadJSON("shana_visit", null);
+      if (!v || Date.now() - v.last > 5 * 3600000) v = { id: String(Date.now()) };
+      v.last = Date.now(); saveJSON("shana_visit", v);
+      o.visit = v.id;
+    });
+    send();
+  };
+  const bye = showBye;
+  showBye = function () { bye(); localStorage.removeItem("shana_visit"); };
 }

@@ -134,7 +134,11 @@ function cancelOp(id) { // rien n'est effacé : l'opération reste visible, annu
   const reason = (prompt("Motif de l'annulation :") || "").trim();
   if (reason) col("finance").doc(id).update({ cancelled: true, reason, cancelledAt: Date.now() }).catch(fail);
 }
-const pay = (id, paymentMethod) => patch(id, { paid: true, paymentMethod, paidAt: Date.now(), receiptNo: Math.max(0, ...orders.map(o => num(o.receiptNo))) + 1 });
+const pay = (id, paymentMethod) => {
+  const all = visitOrders(orders.find(o => o.id === id));
+  const receiptNo = num(all.find(o => o.receiptNo)?.receiptNo) || Math.max(0, ...orders.map(o => num(o.receiptNo))) + 1;
+  all.filter(o => !o.paid).forEach(o => patch(o.id, { paid: true, paymentMethod, paidAt: Date.now(), receiptNo }));
+};
 markOrderPaid = id => pay(id, orders.find(o => o.id === id).paymentMethod);
 
 function cards(t, all) {
@@ -181,7 +185,7 @@ function drawFinance() {
     `<p class="font-bold pt-2">Stock : vendus / restants</p>` +
     stockRows().map(s => row(escapeHtml(s.p), `${s.soldPeriod} / <span class="${s.left !== null && s.left <= 3 ? "text-red-600" : ""}">${s.left ?? "à saisir"}</span>`)).join("") +
     `<p class="font-bold pt-2">À encaisser</p>` +
-    (open.map(o => `<div class="border rounded-xl p-2 space-y-1">${row(`${escapeHtml(o.clientName)} (table ${escapeHtml(o.table)})`, formatFCFA(o.total))}
+    (open.map(o => `<div class="border rounded-xl p-2 space-y-1">${row(`${escapeHtml(o.clientName)} (table ${escapeHtml(o.table)})`, formatFCFA(o.total))}<p>${orderCode(o)} · « Payé » règle toute la visite : ${formatFCFA(visitOrders(o).filter(x => !x.paid).reduce((t, x) => t + x.total, 0))}</p>
       <div class="flex gap-2">${o.items.some(i => productOf(i).startsWith("Poisson")) ? `<button onclick="discount('${o.id}', ${o.discount ? 0 : 500})" class="flex-1 border rounded-lg p-2">${o.discount ? "Annuler la réduction" : "Réduction 500 F"}</button>` : ""}
       <button onclick="pay('${o.id}', 'Espèces')" class="flex-1 bg-[#174D3C] text-white rounded-lg p-2 font-bold">Payé espèces</button>
       <button onclick="pay('${o.id}', 'Mobile Money')" class="flex-1 bg-[#D97724] text-white rounded-lg p-2 font-bold">Payé mobile</button></div></div>`).join("") || "<p>Rien à encaisser.</p>") +
