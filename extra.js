@@ -203,3 +203,21 @@ if (PAGE === "client") {
   const bye = showBye;
   showBye = function () { bye(); localStorage.removeItem("shana_visit"); };
 }
+
+// ---- Visite terminée automatiquement 30 min après le paiement ----
+const AUTO_END = 30 * 60000;
+function autoEnd() {
+  const since = loadJSON("shana_since", 0);
+  const visit = orders.filter(o => o.createdAt > since);
+  if (!visit.length || visit.some(o => !o.paid)) return; // jamais tant qu'il reste à payer
+  if (Date.now() - Math.max(...visit.map(o => o.paidAt || o.createdAt)) < AUTO_END) return;
+  saveJSON("shana_since", Date.now());
+  ["shana_cart_v1", "shana_form_v1", "shana_visit"].forEach(k => localStorage.removeItem(k));
+  location.reload();
+}
+if (PAGE === "client") {
+  setInterval(autoEnd, 60000);
+  const render = renderAll;
+  renderAll = function () { render(); autoEnd(); };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) autoEnd(); });
+}
