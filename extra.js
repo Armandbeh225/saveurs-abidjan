@@ -134,7 +134,7 @@ async function receiptCanvas(first) {
     o.items.forEach(i => rows.push([`${i.qty}× ${i.name}`, money(i.price * i.qty)]));
     if (o.discount) rows.push(["Réduction", "- " + money(num(o.discount))]);
   });
-  c.width = 720; c.height = 700 + rows.length * 40;
+  c.width = 720; c.height = 750 + rows.length * 40;
   x.fillStyle = "#fff"; x.fillRect(0, 0, 720, c.height);
   x.drawImage(logo, 240, 10, 240, 240);
   const put = (t, px, y, color = "#292524", size = 24, align = "left", bold = "", max) => { x.fillStyle = color; x.textAlign = align; x.font = `${bold} ${size}px sans-serif`; x.fillText(t, px, y, max); };
