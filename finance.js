@@ -78,7 +78,7 @@ function buildPanel() {
     <input id="fNote" maxlength="120" placeholder="Détail (matériel, nom de l'employé...)" class="${field}">
     <input id="fDate" type="date" value="${today()}" class="${field}">
     <button id="fSave" class="w-full bg-[#174D3C] text-white rounded-xl p-3 font-bold">Enregistrer</button>
-    <button id="fExport" class="w-full bg-[#D97724] text-white rounded-xl p-3 font-bold">Télécharger le fichier Excel</button>
+    <button id="fExport" class="w-full bg-[#A85A12] text-white rounded-xl p-3 font-bold">Télécharger le fichier Excel</button>
     <p class="font-bold text-sm border-t pt-3">Informations</p>
     <select id="fPeriod" class="${field}"><option value="jour">Aujourd'hui</option><option value="mois">Ce mois</option><option value="tout">Depuis le début</option></select>
     <div id="fOut" class="space-y-3"></div>`;
@@ -146,7 +146,7 @@ function cards(t, all) {
   const profit = t["Résultat (recettes - dépenses)"];
   return `<div class="grid grid-cols-2 gap-2"><div class="col-span-2">${card("Bénéfice", profit, profit < 0 ? "text-red-600" : "text-emerald-700")}</div>
     ${card("Recettes", t["Ventes payées"] + t["Autres recettes"])}${card("Dépenses", t["Dépenses"])}${card("Salaires", t["Salaires"])}
-    ${card("Épargne du restau (total)", all["Épargne nette"], "text-[#D97724]")}${card("Espèces en caisse", balance("Espèces"))}${card("Mobile Money", balance("Mobile Money"))}</div>`;
+    ${card("Épargne du restau (total)", all["Épargne nette"], "text-[#A85A12]")}${card("Espèces en caisse", balance("Espèces"))}${card("Mobile Money", balance("Mobile Money"))}</div>`;
 }
 
 function buildTabs(finance) { // un bouton par partie du tableau de bord
@@ -188,7 +188,7 @@ function drawFinance() {
     (open.map(o => `<div class="border rounded-xl p-2 space-y-1">${row(`${escapeHtml(o.clientName)} (table ${escapeHtml(o.table)})`, formatFCFA(o.total))}<p>${orderCode(o)} · « Payé » règle toute la visite : ${formatFCFA(visitOrders(o).filter(x => !x.paid).reduce((t, x) => t + x.total, 0))}</p>
       <div class="flex gap-2">${o.items.some(i => productOf(i).startsWith("Poisson")) ? `<button onclick="discount('${o.id}', ${o.discount ? 0 : 500})" class="flex-1 border rounded-lg p-2">${o.discount ? "Annuler la réduction" : "Réduction 500 F"}</button>` : ""}
       <button onclick="pay('${o.id}', 'Espèces')" class="flex-1 bg-[#174D3C] text-white rounded-lg p-2 font-bold">Payé espèces</button>
-      <button onclick="pay('${o.id}', 'Mobile Money')" class="flex-1 bg-[#D97724] text-white rounded-lg p-2 font-bold">Payé mobile</button></div></div>`).join("") || "<p>Rien à encaisser.</p>") +
+      <button onclick="pay('${o.id}', 'Mobile Money')" class="flex-1 bg-[#A85A12] text-white rounded-lg p-2 font-bold">Payé mobile</button></div></div>`).join("") || "<p>Rien à encaisser.</p>") +
     `<p class="font-bold pt-2">Opérations</p>` +
     ops.filter(o => inPeriod(o.date)).slice(0, 30).map(o => {
       const text = `${o.date} · ${TYPES[o.type]} ${escapeHtml([o.category, o.product, o.supplier, o.note].filter(Boolean).join(" · "))}`;

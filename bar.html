@@ -2,19 +2,14 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
+  <meta name="description" content="BIO-RESTAU de chez SHANA : commandez vos plats de poisson, poulet, porc et vos boissons à table, à emporter ou en livraison." />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BIO-RESTAU de chez SHANA — Commande, Cuisine, Bar, Gérant & Livreur</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" media="print" onload="this.media='all'" />
   <!-- Firebase SDK (compat pour fichier HTML unique) -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <meta name="theme-color" content="#174D3C" />
   <link rel="manifest" href="manifest-bar.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
@@ -58,7 +53,7 @@
           <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
           <span id="networkStatusText">En ligne</span>
         </span>
-        <span id="kitchenBadge" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-orange-100 text-[#D97724] text-xs font-extrabold">
+        <span id="kitchenBadge" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-orange-100 text-[#A85A12] text-xs font-extrabold">
           <i class="fa-solid fa-fire-burner"></i> <span id="kitchenCount">0</span>
         </span>
         <span id="barBadge" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-extrabold">
@@ -67,7 +62,7 @@
         <span id="courierBadge" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-[#174D3C] text-xs font-extrabold">
           <i class="fa-solid fa-motorcycle"></i> <span id="courierCount">0</span>
         </span>
-        <button type="button" id="installBtn" class="hidden px-3 py-2 rounded-xl bg-[#D97724] text-white text-xs font-bold">Installer</button>
+        <button type="button" id="installBtn" class="hidden px-3 py-2 rounded-xl bg-[#A85A12] text-white text-xs font-bold">Installer</button>
         </div>
     </div>
   </header>
@@ -80,7 +75,7 @@
 
     <!-- BANNIÈRE D'ACCUEIL OPTIONNELLE -->
     <div id="brandBannerWrap" class="hidden rounded-2xl overflow-hidden border border-[#174D3C]/15 bg-white shadow-sm">
-      <img id="brandBannerImg" src="" alt="Bannière BIO-RESTAU de chez SHANA" onerror="this.parentElement.classList.add('hidden')" class="w-full h-auto" />
+      <img id="brandBannerImg" src="banniere.jpg" width="900" height="338" fetchpriority="high" alt="Bannière BIO-RESTAU de chez SHANA" onerror="this.parentElement.classList.add('hidden')" class="w-full h-auto" />
     </div>
 
     <!-- =========================================================
@@ -100,14 +95,14 @@
   <div id="floatingCartBar" class="hidden fixed bottom-3 left-3 right-3 z-40 max-w-2xl mx-auto bg-[#174D3C] text-white rounded-2xl px-4 py-3 shadow-xl flex items-center justify-between gap-3 no-print">
     <div class="flex items-center gap-2.5">
       <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
-        <i class="fa-solid fa-bag-shopping text-[#D97724]"></i>
+        <i class="fa-solid fa-bag-shopping text-[#A85A12]"></i>
       </div>
       <div>
         <p id="floatingCartCount" class="text-xs font-extrabold">0 article</p>
         <p id="floatingCartTotal" class="text-sm font-extrabold text-[#F8F3E9]">0 FCFA</p>
       </div>
     </div>
-    <button type="button" onclick="scrollToOrderColumn()" class="px-4 py-2 rounded-xl bg-[#D97724] hover:bg-[#c0651a] text-white text-xs font-extrabold">
+    <button type="button" onclick="scrollToOrderColumn()" class="px-4 py-2 rounded-xl bg-[#A85A12] hover:bg-[#c0651a] text-white text-xs font-extrabold">
       Voir ma commande
     </button>
   </div>
@@ -127,7 +122,7 @@
           <div><p class="font-extrabold text-sm">1. Application Client</p><p class="text-xs text-stone-500">Menu, garnitures, QR code & suivi</p></div>
         </button>
         <button type="button" onclick="selectAppMode('cuisine')" class="p-3.5 rounded-2xl border border-stone-200 hover:border-[#D97724] hover:bg-orange-50 text-left transition flex items-center gap-3 cursor-pointer">
-          <div class="w-10 h-10 rounded-xl bg-orange-100 text-[#D97724] flex items-center justify-center shrink-0"><i class="fa-solid fa-fire-burner"></i></div>
+          <div class="w-10 h-10 rounded-xl bg-orange-100 text-[#A85A12] flex items-center justify-center shrink-0"><i class="fa-solid fa-fire-burner"></i></div>
           <div><p class="font-extrabold text-sm">2. Application Cuisine</p><p class="text-xs text-stone-500">Plats & garnitures en temps réel</p></div>
         </button>
         <button type="button" onclick="selectAppMode('bar')" class="p-3.5 rounded-2xl border border-stone-200 hover:border-sky-500 hover:bg-sky-50 text-left transition flex items-center gap-3 cursor-pointer">
@@ -156,7 +151,7 @@
       <div id="qrCodeContainer" class="flex items-center justify-center p-4 bg-white border border-stone-200 rounded-2xl mx-auto w-56 h-56"></div>
       <p class="text-[11px] font-mono text-stone-500 break-all" id="qrUrlPreview"></p>
       <div class="grid grid-cols-2 gap-2">
-        <button type="button" onclick="downloadQrCode()" class="py-2 rounded-xl bg-[#D97724] text-white font-bold text-xs cursor-pointer">Télécharger</button>
+        <button type="button" onclick="downloadQrCode()" class="py-2 rounded-xl bg-[#A85A12] text-white font-bold text-xs cursor-pointer">Télécharger</button>
         <button type="button" onclick="regenerateToken()" class="py-2 rounded-xl bg-stone-100 text-stone-800 font-bold text-xs cursor-pointer">Nouveau jeton</button>
       </div>
     </div>
@@ -176,7 +171,7 @@
         <div class="relative rounded-2xl overflow-hidden bg-stone-950 aspect-square flex items-center justify-center border-2 border-[#D97724]">
           <video id="scannerVideo" class="w-full h-full object-cover" playsinline muted></video>
           <div id="scannerFallback" class="absolute inset-0 flex flex-col items-center justify-center p-4 text-white/80 text-xs bg-stone-900/90">
-            <i class="fa-solid fa-qrcode text-4xl text-[#D97724] mb-2"></i>
+            <i class="fa-solid fa-qrcode text-4xl text-[#A85A12] mb-2"></i>
             <p id="scannerStatusText">Caméra prête ou simulation disponible.</p>
           </div>
         </div>
@@ -199,7 +194,7 @@
       </div>
       <div id="receiptContent" class="p-5 space-y-3 text-xs text-stone-700 font-mono"></div>
       <div class="no-print px-5 pb-5 grid grid-cols-2 gap-2">
-        <button type="button" onclick="downloadReceiptText()" class="py-2.5 rounded-xl bg-[#D97724] text-white font-bold text-xs cursor-pointer">Télécharger</button>
+        <button type="button" onclick="downloadReceiptText()" class="py-2.5 rounded-xl bg-[#A85A12] text-white font-bold text-xs cursor-pointer">Télécharger</button>
         <button type="button" onclick="window.print()" class="py-2.5 rounded-xl bg-[#174D3C] text-white font-bold text-xs cursor-pointer">Imprimer</button>
       </div>
     </div>
@@ -212,7 +207,7 @@
         <i class="fa-solid fa-heart"></i>
       </div>
       <h3 class="font-extrabold text-lg text-[#174D3C]">Merci pour votre avis !</h3>
-      <button type="button" onclick="restartClientSession()" class="w-full py-2.5 rounded-xl bg-[#D97724] text-white font-bold text-xs cursor-pointer">Nouvelle commande</button>
+      <button type="button" onclick="restartClientSession()" class="w-full py-2.5 rounded-xl bg-[#A85A12] text-white font-bold text-xs cursor-pointer">Nouvelle commande</button>
     </div>
   </div>
 
@@ -289,6 +284,11 @@
     </div>
   </div>
 
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script>
     const PAGE = "bar";
     const STORAGE_MENU_KEY = "shana_menu_v2";
@@ -591,12 +591,12 @@
               ${media}
               <div class="flex items-start justify-between gap-2">
                 <h4 class="font-extrabold text-sm text-[#174D3C] leading-snug">${escapeHtml(item.name)}</h4>
-                <span class="text-xs font-extrabold text-[#D97724] whitespace-nowrap">${formatFCFA(item.price)}</span>
+                <span class="text-xs font-extrabold text-[#A85A12] whitespace-nowrap">${formatFCFA(item.price)}</span>
               </div>
               <p class="text-[11px] text-stone-500 leading-relaxed">${escapeHtml(item.desc || "")}</p>
               ${item.category === "food" && item.inStock !== false ? `<div class="flex flex-wrap gap-1.5">${garnishes.map(g => `<button type="button" onclick="addGarnish('${escapeHtml(item.id)}','${escapeHtml(g.id)}')" class="px-2.5 py-1.5 rounded-xl bg-[#EAF2EE] text-[#174D3C] text-[11px] font-bold">+ ${escapeHtml(g.name)} (${formatFCFA(g.price)})</button>`).join("")}</div>` : ""}
             </div>
-            <button type="button" ${item.inStock === false ? "disabled" : ""} onclick="addToCart('${escapeHtml(item.id)}')" class="w-full py-2 rounded-xl ${item.inStock === false ? "bg-stone-200 text-stone-400 cursor-not-allowed" : "bg-[#174D3C] hover:bg-[#123c2f] text-white cursor-pointer"} text-xs font-bold transition">
+            <button type="button" ${item.inStock === false ? "disabled" : ""} onclick="addToCart('${escapeHtml(item.id)}')" class="w-full py-2 rounded-xl ${item.inStock === false ? "bg-stone-200 text-stone-600 cursor-not-allowed" : "bg-[#174D3C] hover:bg-[#123c2f] text-white cursor-pointer"} text-xs font-bold transition">
               ${item.inStock === false ? "Rupture de stock" : "+ Ajouter"}
             </button>
           </div>
@@ -660,7 +660,7 @@
 
       if (wrap) {
         if (!cart.length) {
-          wrap.innerHTML = `<p class="text-xs text-stone-400 text-center py-4">Votre panier est vide.</p>`;
+          wrap.innerHTML = `<p class="text-xs text-stone-600 text-center py-4">Votre panier est vide.</p>`;
         } else {
           wrap.innerHTML = cart.map(c => `
             <div class="flex items-center justify-between gap-2 bg-[#F8F3E9] px-3 py-2 rounded-xl text-xs">
@@ -735,7 +735,7 @@
 
     function selectPaymentMethod(method) {
       paymentMethod = method;
-      document.getElementById("payMobileBtn").className = method === "Mobile Money" ? "py-2 px-3 rounded-xl border text-xs font-bold border-[#D97724] bg-orange-50 text-[#D97724]" : "py-2 px-3 rounded-xl border text-xs font-bold border-stone-200 bg-white text-stone-700";
+      document.getElementById("payMobileBtn").className = method === "Mobile Money" ? "py-2 px-3 rounded-xl border text-xs font-bold border-[#D97724] bg-orange-50 text-[#A85A12]" : "py-2 px-3 rounded-xl border text-xs font-bold border-stone-200 bg-white text-stone-700";
       document.getElementById("payCashBtn").className = method === "Espèces" ? "py-2 px-3 rounded-xl border text-xs font-bold border-[#174D3C] bg-[#EAF2EE] text-[#174D3C]" : "py-2 px-3 rounded-xl border text-xs font-bold border-stone-200 bg-white text-stone-700";
       document.getElementById("mobileProviderBox")?.classList.toggle("hidden", method !== "Mobile Money");
       const cashNote = document.getElementById("cashModeNote");
@@ -758,7 +758,7 @@
       document.querySelectorAll(".provider-btn").forEach(btn => {
         const active = btn.textContent.trim() === provider;
         btn.className = active
-          ? "provider-btn text-xs font-bold py-1.5 px-2 rounded-lg border border-[#D97724] bg-orange-50 text-[#D97724]"
+          ? "provider-btn text-xs font-bold py-1.5 px-2 rounded-lg border border-[#D97724] bg-orange-50 text-[#A85A12]"
           : "provider-btn text-xs font-bold py-1.5 px-2 rounded-lg border border-stone-200 bg-white text-stone-700";
       });
     }
@@ -835,7 +835,7 @@
         <div class="bg-white rounded-2xl border border-orange-200 p-4 space-y-3 shadow-sm">
           <div class="flex items-center justify-between">
             <span class="font-extrabold text-sm text-[#174D3C]">Table ${escapeHtml(o.table)} • ${escapeHtml(o.clientName)}</span>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-[#D97724]">${escapeHtml(o.kitchenStatus)}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-[#A85A12]">${escapeHtml(o.kitchenStatus)}</span>
           </div>
           <ul class="text-xs space-y-1">
             ${o.items.filter(i => i.category !== "drink").map(i => `<li><strong>${i.qty}×</strong> ${escapeHtml(i.name)}</li>`).join("")}
@@ -846,7 +846,7 @@
             <button type="button" onclick="updateTicketStatus('${o.id}', 'kitchenStatus', 'done')" class="py-2 rounded-xl bg-[#174D3C] text-white font-bold text-xs cursor-pointer">Prêt</button>
           </div>
         </div>
-      `).join("") : `<p class="text-xs text-stone-400">Aucun plat en attente.</p>`;
+      `).join("") : `<p class="text-xs text-stone-600">Aucun plat en attente.</p>`;
     }
 
     function renderBar() {
@@ -867,7 +867,7 @@
           </ul>
           <button type="button" onclick="updateTicketStatus('${o.id}', 'barStatus', 'done')" class="w-full py-2 rounded-xl bg-sky-700 text-white font-bold text-xs cursor-pointer">Servi</button>
         </div>
-      `).join("") : `<p class="text-xs text-stone-400">Aucune boisson en attente.</p>`;
+      `).join("") : `<p class="text-xs text-stone-600">Aucune boisson en attente.</p>`;
     }
 
     function updateTicketStatus(orderId, field, status) {
@@ -1135,12 +1135,12 @@
           <div class="bg-white rounded-2xl border border-[#174D3C]/15 p-4 space-y-2">
             <div class="flex items-center justify-between">
               <p class="font-extrabold text-sm text-[#174D3C]">${escapeHtml(o.id)} • ${escapeHtml(o.clientName)}</p>
-              <span class="text-xs font-extrabold text-[#D97724]">${formatFCFA(o.total)}</span>
+              <span class="text-xs font-extrabold text-[#A85A12]">${formatFCFA(o.total)}</span>
             </div>
             <p class="text-xs text-stone-600">${escapeHtml(o.address || "Toumodi")}</p>
             <button type="button" onclick="markDelivered('${o.id}')" class="w-full py-2 rounded-xl bg-[#174D3C] text-white text-xs font-bold cursor-pointer">Marquer livré</button>
           </div>
-        `).join("") : `<p class="text-xs text-stone-400">Aucune livraison en cours.</p>`;
+        `).join("") : `<p class="text-xs text-stone-600">Aucune livraison en cours.</p>`;
       }
 
       updateMapsUI();
@@ -1250,7 +1250,7 @@
       const wrap = document.getElementById("starRatingContainer");
       if (!wrap) return;
       wrap.innerHTML = [1, 2, 3, 4, 5].map(n => `
-        <button type="button" onclick="selectedRating=${n};renderStars()" class="${n <= selectedRating ? "text-[#D97724]" : "text-stone-300"}">★</button>
+        <button type="button" onclick="selectedRating=${n};renderStars()" class="${n <= selectedRating ? "text-[#A85A12]" : "text-stone-300"}">★</button>
       `).join("");
     }
 

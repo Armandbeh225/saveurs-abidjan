@@ -64,7 +64,7 @@ function buildDownloads(finance) {
   const button = document.createElement("button");
   button.type = "button";
   button.textContent = "TÉLÉCHARGER DES FICHIERS";
-  button.className = "col-span-2 rounded-2xl p-3 text-xs font-extrabold bg-[#D97724] text-white";
+  button.className = "col-span-2 rounded-2xl p-3 text-xs font-extrabold bg-[#A85A12] text-white";
   button.onclick = () => {
     const open = panel.classList.contains("hidden");
     if (open) [...nav.children].find(b => b.classList.contains("!text-white"))?.click(); // ferme la partie ouverte
@@ -82,7 +82,7 @@ function drawClients() {
     const all = visitOrders(o), paid = all.filter(x => x.paid), due = all.filter(x => !x.paid);
     return `<div class="border rounded-xl p-2 text-xs space-y-1"><p><b>${escapeHtml(o.clientName)}</b> · ${escapeHtml(o.phone)} · ${date(o.createdAt)} · ${formatFCFA(all.reduce((t, x) => t + x.total, 0))}</p>
     ${all.map(x => `<p>${orderCode(x)} : ${escapeHtml(itemsText(x))}</p>`).join("")}
-    ${due.length ? `<p class="text-[#D97724]">${due.length} commande(s) à encaisser</p>` : ""}
+    ${due.length ? `<p class="text-[#A85A12]">${due.length} commande(s) à encaisser</p>` : ""}
     ${paid.length ? `<div class="flex gap-2"><button onclick="whatsapp('${paid[0].id}')" class="flex-1 bg-emerald-700 text-white rounded-lg p-2 font-bold">Reçu PDF par WhatsApp</button><button onclick="receiptPdf('${paid[0].id}')" class="flex-1 border rounded-lg p-2 font-bold">Télécharger PDF</button></div>` : ""}</div>`;
   }).join("") || "<p class='text-xs'>Aucun client trouvé.</p>";
   document.querySelectorAll("#viewManager tbody tr").forEach(tr => tr.hidden = !match(tr.textContent));
@@ -221,3 +221,8 @@ if (PAGE === "client") {
   renderAll = function () { render(); autoEnd(); };
   document.addEventListener("visibilitychange", () => { if (!document.hidden) autoEnd(); });
 }
+
+// Libellés pour les lecteurs d'écran
+document.querySelectorAll("input, select, textarea").forEach(el => {
+  if (!el.getAttribute("aria-label") && !el.labels?.length) el.setAttribute("aria-label", el.placeholder || (el.id === "tableSelect" ? "Numéro de table" : "Choix"));
+});

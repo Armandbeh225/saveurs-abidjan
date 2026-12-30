@@ -48,7 +48,7 @@ function showLogin() {
     ${PAGE === "gerant" ? '<input id="email" type="email" required placeholder="Votre e-mail" class="w-full border rounded-xl p-3"><button type="button" id="forgot" class="text-xs underline">Mot de passe oublié ?</button>' : ""}
     <input id="password" type="password" required placeholder="Mot de passe" class="w-full border rounded-xl p-3">
     <p id="loginError" class="text-red-600 text-xs font-bold"></p>
-    <button class="w-full bg-[#D97724] text-white font-bold rounded-xl p-3">Se connecter</button></form></div>`);
+    <button class="w-full bg-[#A85A12] text-white font-bold rounded-xl p-3">Se connecter</button></form></div>`);
   const mail = () => (document.getElementById("email")?.value || `${PAGE}@shana.app`).trim();
   document.getElementById("forgot")?.addEventListener("click", () => {
     if (!document.getElementById("email").value) return say("Saisissez d'abord votre e-mail.");
@@ -194,14 +194,14 @@ openLastReceipt = function () {
     <div class="relative space-y-3" style="mix-blend-mode:multiply">
       <img src="logo.jpg" alt="Chez Shana" class="w-32 mx-auto">
       <p class="text-center font-extrabold text-[#174D3C] tracking-widest">REÇU DE PAIEMENT</p>
-      <p class="text-center text-2xl font-extrabold text-[#D97724] break-words">${escapeHtml(r.clientName)}</p>
+      <p class="text-center text-2xl font-extrabold text-[#A85A12] break-words">${escapeHtml(r.clientName)}</p>
       <div class="border-y border-dashed border-[#C5A15A] py-2 space-y-1">
         ${row("Reçu N°", receiptCode(r))}${row("Date", new Date(r.createdAt).toLocaleString("fr-FR"))}${row("Client", r.clientName)}${row("Paiement", r.paymentMethod)}
       </div>
       ${r.items.map(i => `<div class="flex justify-between gap-3"><span>${i.qty}× ${escapeHtml(i.name)}</span><b class="whitespace-nowrap">${formatFCFA(i.price * i.qty)}</b></div>`).join("")}
       ${r.discount ? row("Réduction", "- " + formatFCFA(num(r.discount))) : ""}
       <div class="flex justify-between items-center bg-[#174D3C] text-white rounded-xl px-3 py-2 text-sm font-extrabold"><span>TOTAL</span><span>${formatFCFA(r.total)}</span></div>
-      <p class="text-center text-[#D97724] font-bold">Merci et à bientôt !</p>
+      <p class="text-center text-[#A85A12] font-bold">Merci et à bientôt !</p>
     </div>`;
   document.getElementById("receiptModal").classList.remove("hidden");
 };
