@@ -110,6 +110,7 @@ if (PAGE === "client") {
       extraBuilt = true;
       document.getElementById("fPeriod").innerHTML = [["jour", "Journalier"], ["semaine", "Hebdomadaire"], ["mois", "Mensuel"], ["trimestre", "Trimestriel"], ["annee", "Annuel"], ["tout", "Depuis le début"]].map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
       buildDownloads(finance);
+      buildQrPanel();
       document.querySelector("#viewManager table").closest("#viewManager > *").insertAdjacentHTML("afterbegin", '<div class="p-3 space-y-2"><input id="clientSearch" type="search" placeholder="Rechercher un client (nom ou numéro)" class="border rounded-xl p-3 w-full text-sm"><div id="clientList" class="space-y-2 max-h-96 overflow-y-auto"></div></div>');
       document.getElementById("clientSearch").oninput = e => { query = e.target.value.trim().toLowerCase(); drawClients(); };
     }
@@ -226,3 +227,60 @@ if (PAGE === "client") {
 document.querySelectorAll("input, select, textarea").forEach(el => {
   if (!el.getAttribute("aria-label") && !el.labels?.length) el.setAttribute("aria-label", el.placeholder || (el.id === "tableSelect" ? "Numéro de table" : "Choix"));
 });
+
+// ---- QR codes des tables (gérant) ----
+function tableQr(n) { // canvas avec titre, QR code et consigne
+  const base = location.protocol === "https:" ? new URL("./", location.href).href : "https://armandbeh225.github.io/saveurs-abidjan/";
+  const holder = document.createElement("div"), num2 = String(n).padStart(2, "0");
+  new QRCode(holder, { text: `${base}?table=${num2}`, width: 440, height: 440, correctLevel: QRCode.CorrectLevel.M });
+  const c = document.createElement("canvas"), x = c.getContext("2d");
+  c.width = 560; c.height = 660;
+  x.fillStyle = "#fff"; x.fillRect(0, 0, 560, 660);
+  x.textAlign = "center"; x.fillStyle = "#174D3C"; x.font = "bold 56px sans-serif"; x.fillText(`TABLE ${num2}`, 280, 75);
+  x.drawImage(holder.querySelector("canvas"), 60, 105);
+  x.fillStyle = "#A85A12"; x.font = "bold 30px sans-serif"; x.fillText("Scannez, puis touchez le lien", 280, 605);
+  return c;
+}
+
+function buildQrPanel() {
+  const nav = document.getElementById("kpiTotalRevenue").closest(".grid").nextElementSibling;
+  const panel = document.createElement("div");
+  panel.id = "qrPanel";
+  panel.className = "hidden bg-white rounded-2xl border p-4 space-y-2";
+  panel.innerHTML = `<h3 class="font-extrabold text-sm text-[#174D3C]">QR codes des tables</h3>
+    <select id="qrTable" class="border rounded-xl p-2 w-full text-sm">${Array.from({ length: 50 }, (_, i) => `<option value="${i + 1}">Table ${String(i + 1).padStart(2, "0")}</option>`).join("")}</select>
+    <div id="qrView" class="max-w-xs mx-auto"></div>
+    <button type="button" id="qrOne" class="w-full bg-[#174D3C] text-white rounded-xl p-3 text-sm font-bold">Télécharger ce QR code</button>
+    <button type="button" id="qrAll" class="w-full bg-[#A85A12] text-white rounded-xl p-3 text-sm font-bold">Télécharger les 50 (PDF)</button>`;
+  document.getElementById("viewManager").append(panel);
+  const table = () => Number(document.getElementById("qrTable").value);
+  const show = () => {
+    if (typeof QRCode === "undefined") return showToast("Connexion requise pour les QR codes.", "error");
+    const c = tableQr(table()); c.style.width = "100%";
+    document.getElementById("qrView").replaceChildren(c);
+  };
+  document.getElementById("qrTable").onchange = show;
+  document.getElementById("qrOne").onclick = () => {
+    const a = document.createElement("a");
+    a.href = tableQr(table()).toDataURL("image/png"); a.download = `QR-table-${table()}.png`; a.click();
+  };
+  document.getElementById("qrAll").onclick = () => {
+    if (!window.jspdf || typeof QRCode === "undefined") return showToast("Connexion requise.", "error");
+    const doc = new jspdf.jsPDF();
+    for (let i = 0; i < 50; i++) {
+      if (i && i % 4 === 0) doc.addPage();
+      doc.addImage(tableQr(i + 1).toDataURL("image/jpeg", 0.95), "JPEG", 12 + (i % 2) * 98, 20 + Math.floor((i % 4) / 2) * 130, 88, 104);
+    }
+    doc.save("QR-tables-Shana.pdf");
+  };
+  const button = document.createElement("button");
+  button.type = "button"; button.textContent = "QR CODES DES TABLES";
+  button.className = "col-span-2 rounded-2xl border-2 border-[#174D3C] bg-white p-3 text-xs font-extrabold text-[#174D3C]";
+  button.onclick = () => {
+    const open = panel.classList.contains("hidden");
+    if (open) { [...nav.children].find(b => b.classList.contains("!text-white"))?.click(); show(); }
+    panel.classList.toggle("hidden", !open);
+  };
+  nav.addEventListener("click", e => { if (e.target !== button) panel.classList.add("hidden"); });
+  nav.append(button);
+}
